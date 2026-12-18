@@ -2,33 +2,24 @@ SCRIPTS_DIRECTORY ?= $(abspath $(CURDIR)/../scripts)
 
 .PHONY: help deps test check clean release publish-release push-and-publish compile
 
-help:
-	@echo "Bot Army Inbox"
-	@echo ""
-	@echo "  make deps             - Fetch dependencies"
-	@echo "  make test             - Run tests"
-	@echo "  make check            - Run validation checks"
-	@echo "  make release          - Build OTP release"
-	@echo "  make publish-release  - Package and publish GitHub release"
-	@echo "  make push-and-publish - Push branch then publish release"
 
 _compile-impl:
 	$(MIX) compile
 
-deps:
+deps: ## Fetch dependencies
 	$(MIX) deps.get
 
-test:
+test: ## Run tests
 	$(MIX) test
 
-check: test
+check: test ## Run validation checks
 	@echo "All checks passed!"
 
 clean:
 	$(MIX) clean
 	rm -rf _build
 
-release: check
+release: check ## Build OTP release
 	@echo "==============================================="
 	@echo "Building OTP release"
 	@echo "==============================================="
@@ -46,7 +37,7 @@ test-release-smoke:
 # Used as a gate in publish-release to require integration tests.
 HAS_RESPONDER_CHANGES := $(shell git diff --name-only origin/main 2>/dev/null | grep -qE 'lib/.*/(responders|nats|consumers)/|lib/.*/bridge.*\.ex|lib/.*/event.*\.ex' && echo 1 || echo 0)
 
-publish-release: release
+publish-release: release ## Package and publish GitHub release
 	@if [ "$(HAS_RESPONDER_CHANGES)" = "1" ] && [ "$(SKIP_INTEGRATION_GATE)" != "1" ]; then \
 		echo "🔒 Responder/NATS/bridge changes detected. Integration tests required before publish."; \
 		$(MAKE) test-integration || { echo "❌ Integration tests failed. Publish blocked."; exit 1; }; \
@@ -73,7 +64,7 @@ publish-release: release
 	fi
 
 	@$(MAKE) publish-deploy-event TARGET=both
-push-and-publish:
+push-and-publish: ## Push branch then publish release
 	@git push && $(MAKE) publish-release
 
 
@@ -85,3 +76,4 @@ $(warning bot_army_infra not found at $(BOT_ARMY_COMMON_MK) - shared targets una
 else
 include $(BOT_ARMY_COMMON_MK)
 endif
+HELP_TITLE := Bot Army Inbox
